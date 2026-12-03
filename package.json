@@ -10,9 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@vercel/functions": "^3.12.1",
     "lucide-react": "^1.87.0",
-    "nodemailer": "^10.6.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
