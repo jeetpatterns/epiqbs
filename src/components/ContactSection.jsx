@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CheckCircle2, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { CheckCircle2, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { CONTACT_INFO, SERVICE_OPTIONS } from '../data/companyData';
+import { submitEnquiry } from '../utils/submitEnquiry';
 import Reveal from './Reveal';
 
 export default function ContactSection({ selectedService = '', onServiceChange }) {
@@ -11,10 +12,13 @@ export default function ContactSection({ selectedService = '', onServiceChange }
     message: '',
   });
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
+
     if (!form.fullName.trim()) {
       setError('Please enter your full name.');
       return;
@@ -27,8 +31,24 @@ export default function ContactSection({ selectedService = '', onServiceChange }
       setError('Please enter a valid email address.');
       return;
     }
+
     setError('');
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      await submitEnquiry({
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        service: selectedService,
+        message: form.message.trim(),
+        source: 'contact_section',
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || 'Unable to send message right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -251,10 +271,20 @@ export default function ContactSection({ selectedService = '', onServiceChange }
 
                 <button
                   type="submit"
-                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1188e6] to-[#085db0] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-sky-600/25 transition hover:-translate-y-0.5 hover:brightness-105"
+                  disabled={submitting}
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1188e6] to-[#085db0] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-sky-600/25 transition hover:-translate-y-0.5 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  <Send className="h-4 w-4" />
-                  Send Message
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      Send Message
+                    </>
+                  )}
                 </button>
               </form>
             )}

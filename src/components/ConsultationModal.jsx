@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CheckCircle2, PhoneCall, Send } from 'lucide-react';
+import { CheckCircle2, Loader2, PhoneCall, Send } from 'lucide-react';
 import ModalShell from './ModalShell';
 import { CONTACT_INFO, SERVICE_OPTIONS } from '../data/companyData';
+import { submitEnquiry } from '../utils/submitEnquiry';
 
 export default function ConsultationModal({
   open,
@@ -16,19 +17,23 @@ export default function ConsultationModal({
     message: '',
   });
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const activeService = form.service || initialService;
 
   const handleClose = () => {
+    if (submitting) return;
     setForm((prev) => ({ ...prev, service: '' }));
     setError('');
     setSubmitted(false);
     onClose();
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
+
     if (!form.fullName.trim()) {
       setError('Please enter your full name.');
       return;
@@ -41,8 +46,24 @@ export default function ConsultationModal({
       setError('Please enter a valid email address.');
       return;
     }
+
     setError('');
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      await submitEnquiry({
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        service: activeService,
+        message: form.message.trim(),
+        source: 'consultation_modal',
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || 'Unable to send enquiry right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -198,10 +219,20 @@ export default function ConsultationModal({
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#1188e6] to-[#085db0] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-sky-600/25 transition hover:brightness-105"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#1188e6] to-[#085db0] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-sky-600/25 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70"
               >
-                <Send className="h-4 w-4" />
-                Submit Enquiry
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    Submit Enquiry
+                  </>
+                )}
               </button>
             </div>
           </form>
